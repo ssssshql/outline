@@ -34,6 +34,7 @@ export enum IntegrationService {
   Slab = "slab",
   OKF = "okf",
   JSON = "json",
+  Rag = "rag",
 }
 
 /** Integration services that import documents into Outline. */
