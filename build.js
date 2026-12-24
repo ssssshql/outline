@@ -3,6 +3,7 @@
 const { exec, spawn } = require("child_process");
 const {
   copyFileSync,
+  cpSync,
   existsSync,
   mkdirSync,
   readdirSync,
@@ -43,11 +44,9 @@ async function build() {
   // Clean previous build
   console.log("Clean previous build…");
 
-  await Promise.all([
-    execAsync("rm -rf ./build/server"),
-    execAsync("rm -rf ./build/shared"),
-    execAsync("rm -rf ./build/plugins"),
-  ]);
+  rmSync("./build/server", { recursive: true, force: true });
+  rmSync("./build/shared", { recursive: true, force: true });
+  rmSync("./build/plugins", { recursive: true, force: true });
 
   const d = getDirectories("./plugins");
 
@@ -55,29 +54,36 @@ async function build() {
   // startup costs far more than the compilation itself.
   console.log("Compiling…");
   await execAsync(
-    `node_modules/.bin/swc ./server ./shared ./plugins -d ./build --extensions .ts,.tsx --ignore "**/*.test.ts,**/*.test.tsx,**/__mocks__/**,plugins/*/client/**" --quiet${isWatch ? " --source-maps inline" : ""}`
+    `${path.join("node_modules", ".bin", "swc")} ./server ./shared ./plugins -d ./build --extensions .ts,.tsx --ignore "**/*.test.ts,**/*.test.tsx,**/__mocks__/**,plugins/*/client/**" --quiet${isWatch ? " --source-maps inline" : ""}`
   );
 
   // Copy static files
   console.log("Copying static files…");
-  await Promise.all([
-    execAsync(
-      "cp ./server/collaboration/Procfile ./build/server/collaboration/Procfile"
-    ),
-    execAsync(
-      "cp ./server/static/error.dev.html ./build/server/error.dev.html"
-    ),
-    execAsync(
-      "cp ./server/static/error.prod.html ./build/server/error.prod.html"
-    ),
-    execAsync("cp package.json ./build"),
-    execAsync("cp -R ./shared/i18n/locales ./build/shared/i18n"),
-    ...d.map(async (plugin) =>
-      execAsync(
-        `mkdir -p ./build/plugins/${plugin} && cp ./plugins/${plugin}/plugin.json ./build/plugins/${plugin}/plugin.json 2>/dev/null || :`
-      )
-    ),
-  ]);
+  mkdirSync("./build/server/collaboration", { recursive: true });
+  copyFileSync(
+    "./server/collaboration/Procfile",
+    "./build/server/collaboration/Procfile"
+  );
+  copyFileSync(
+    "./server/static/error.dev.html",
+    "./build/server/error.dev.html"
+  );
+  copyFileSync(
+    "./server/static/error.prod.html",
+    "./build/server/error.prod.html"
+  );
+  copyFileSync("package.json", "./build/package.json");
+  cpSync("./shared/i18n/locales", "./build/shared/i18n/locales", {
+    recursive: true,
+  });
+
+  for (const plugin of d) {
+    const pluginJson = `./plugins/${plugin}/plugin.json`;
+    if (existsSync(pluginJson)) {
+      mkdirSync(`./build/plugins/${plugin}`, { recursive: true });
+      copyFileSync(pluginJson, `./build/plugins/${plugin}/plugin.json`);
+    }
+  }
 
   console.log("Done!");
 }

@@ -190,8 +190,12 @@ export class PluginManager {
     }
     const rootDir = env.ENVIRONMENT === "test" ? "" : "build";
 
+    const pattern = path
+      .join(rootDir, "plugins/*/server/index.[jt]s")
+      .replace(/\\/g, "/");
+
     glob
-      .sync(path.join(rootDir, "plugins/*/server/index.[jt]s"))
+      .sync(pattern)
       .forEach((filePath: string) => {
         try {
           // oxlint-disable-next-line typescript/no-require-imports -- path is only known at runtime
