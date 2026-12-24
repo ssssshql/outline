@@ -70,7 +70,7 @@ export class ChatService {
             });
             return integration?.settings || {};
         } catch (error) {
-            Logger.warn("Failed to fetch team RAG settings", error);
+            Logger.warn("Failed to fetch team RAG settings", { error });
             return {};
         }
     }

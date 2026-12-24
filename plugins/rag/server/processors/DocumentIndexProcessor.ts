@@ -14,7 +14,7 @@ import { DocumentHelper } from "@server/models/helpers/DocumentHelper";
  * collaborative editing sessions. Only published documents are indexed.
  */
 export default class DocumentIndexProcessor extends BaseProcessor {
-    static applicableEvents: Event["name"][] = [
+    static applicableEvents = [
         "documents.publish",
         "documents.update",
         "documents.update.debounced",
@@ -22,15 +22,27 @@ export default class DocumentIndexProcessor extends BaseProcessor {
         "documents.archive",
         "documents.index",
         "collections.delete",
-    ];
+    ] as unknown as Event["name"][];
 
     async perform(event: Event) {
+        const rawEvent = event as unknown as {
+            name: string;
+            documentId?: string;
+            data?: { force?: boolean };
+        };
+
+        if (rawEvent.name === "documents.index" && rawEvent.documentId) {
+            await this.indexDocument(rawEvent.documentId, {
+                force: rawEvent.data?.force,
+            });
+            return;
+        }
+
         switch (event.name) {
-            case "documents.index":
             case "documents.publish": {
                 // Immediately index when a document is published
                 await this.indexDocument(event.documentId, {
-                    force: event.data?.force,
+                    force: rawEvent.data?.force,
                 });
                 break;
             }
@@ -81,7 +93,7 @@ export default class DocumentIndexProcessor extends BaseProcessor {
                 }
 
                 await this.indexDocument(event.documentId, {
-                    force: event.data?.force,
+                    force: rawEvent.data?.force,
                 });
                 break;
             }
@@ -94,7 +106,7 @@ export default class DocumentIndexProcessor extends BaseProcessor {
             }
 
             case "collections.delete": {
-                if ("collectionId" in event) {
+                if ("collectionId" in event && event.collectionId) {
                     await VectorStoreService.getInstance().deleteCollection(
                         event.collectionId
                     );
@@ -185,9 +197,13 @@ export default class DocumentIndexProcessor extends BaseProcessor {
 
             Logger.info("plugins", `RAG: Successfully indexed document ${documentId}`);
         } catch (error) {
-            Logger.error("Failed to index document", error, {
-                documentId,
-            });
+            Logger.error(
+                "Failed to index document",
+                error instanceof Error ? error : new Error(String(error)),
+                {
+                    documentId,
+                }
+            );
             throw error;
         }
     }
@@ -203,9 +219,13 @@ export default class DocumentIndexProcessor extends BaseProcessor {
             await vectorStore.deleteDocument(documentId);
             Logger.info("plugins", `RAG: Removed document ${documentId} from vector store`);
         } catch (error) {
-            Logger.error("Failed to remove document from vector store", error, {
-                documentId,
-            });
+            Logger.error(
+                "Failed to remove document from vector store",
+                error instanceof Error ? error : new Error(String(error)),
+                {
+                    documentId,
+                }
+            );
             // Don't throw - removal failures shouldn't block indexing
         }
     }

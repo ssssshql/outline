@@ -1,9 +1,9 @@
-import Router from "koa-router";
+import Router from "@koa/router";
 import { QueryTypes, Op } from "sequelize";
 import Logger from "@server/logging/Logger";
 import auth from "@server/middlewares/authentication";
 import validate from "@server/middlewares/validate";
-import type { APIContext } from "@server/types";
+import type { Context } from "@server/types";
 import Document from "@server/models/Document";
 import Integration from "@server/models/Integration";
 import { IntegrationService, IntegrationType } from "@shared/types";
@@ -32,9 +32,9 @@ router.post(
     "rag.index",
     auth(),
     validate(T.RagIndexDocumentSchema),
-    async (ctx: APIContext<T.RagIndexDocumentReq>) => {
+    async (ctx: Context<T.RagIndexDocumentReq>) => {
         const { content, metadata = {} } = ctx.input.body;
-        const { user } = ctx.state.auth;
+        const { user } = ctx.auth;
 
         // Check if RAG is configured
         const integration = await Integration.findOne({
@@ -81,9 +81,9 @@ router.post(
     "rag.indexAll",
     auth(),
     validate(T.RagIndexAllSchema),
-    async (ctx: APIContext<T.RagIndexAllReq>) => {
+    async (ctx: Context<T.RagIndexAllReq>) => {
         const { collectionId, teamId, force = false } = ctx.input.body;
-        const { user } = ctx.state.auth;
+        const { user } = ctx.auth;
 
         const targetTeamId = teamId || user.teamId;
 
@@ -167,7 +167,7 @@ router.post(
     "rag.delete",
     auth(),
     validate(T.RagDeleteDocumentSchema),
-    async (ctx: APIContext<T.RagDeleteDocumentReq>) => {
+    async (ctx: Context<T.RagDeleteDocumentReq>) => {
         const { documentId } = ctx.input.body;
 
         const vectorStore = VectorStoreService.getInstance();
@@ -187,7 +187,7 @@ router.post(
     "rag.search",
     auth(),
     validate(T.RagSearchSchema),
-    async (ctx: APIContext<T.RagSearchReq>) => {
+    async (ctx: Context<T.RagSearchReq>) => {
         const { query, k } = ctx.input.body;
 
         const vectorStore = VectorStoreService.getInstance();
@@ -214,9 +214,9 @@ router.post(
     "rag.chat.stream",
     auth(),
     validate(T.RagChatSchema),
-    async (ctx: APIContext<T.RagChatReq>) => {
+    async (ctx: Context<T.RagChatReq>) => {
         const { question, k, history, collectionIds } = ctx.input.body;
-        const { user } = ctx.state.auth;
+        const { user } = ctx.auth;
 
         Logger.info("plugins", `RAG: Starting chat stream for user ${user.id}`);
 
@@ -286,9 +286,9 @@ router.post(
     "rag.documents",
     auth(),
     validate(T.RagDocumentsSchema),
-    async (ctx: APIContext<T.RagDocumentsReq>) => {
+    async (ctx: Context<T.RagDocumentsReq>) => {
         const { teamId } = ctx.input.body;
-        const { user } = ctx.state.auth;
+        const { user } = ctx.auth;
 
         const targetTeamId = teamId || user.teamId;
 
@@ -466,9 +466,9 @@ router.post(
     "rag.document.chunks",
     auth(),
     validate(T.RagDocumentChunksSchema),
-    async (ctx: APIContext<T.RagDocumentChunksReq>) => {
+    async (ctx: Context<T.RagDocumentChunksReq>) => {
         const { documentId } = ctx.input.body;
-        const { user } = ctx.state.auth;
+        const { user } = ctx.auth;
 
         // Get all chunks for this document
         const chunksResult = await Document.sequelize!.query<{
@@ -518,8 +518,8 @@ router.post(
     "rag.settings.get",
     auth(),
     validate(T.RagGetSettingsSchema),
-    async (ctx: APIContext<T.RagGetSettingsReq>) => {
-        const { user } = ctx.state.auth;
+    async (ctx: Context<T.RagGetSettingsReq>) => {
+        const { user } = ctx.auth;
 
         const integration = await Integration.findOne({
             where: {
@@ -543,8 +543,8 @@ router.post(
     "rag.settings.set",
     auth(),
     validate(T.RagSetSettingsSchema),
-    async (ctx: APIContext<T.RagSetSettingsReq>) => {
-        const { user } = ctx.state.auth;
+    async (ctx: Context<T.RagSetSettingsReq>) => {
+        const { user } = ctx.auth;
         const settings = ctx.input.body;
 
         // Check if user is admin

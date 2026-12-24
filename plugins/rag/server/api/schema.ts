@@ -3,7 +3,7 @@ import { z } from "zod";
 export const RagIndexDocumentSchema = z.object({
     body: z.object({
         content: z.string().min(1, "Content is required"),
-        metadata: z.record(z.unknown()).optional(),
+        metadata: z.record(z.string(), z.unknown()).optional(),
     }),
 });
 
