@@ -20,6 +20,7 @@ import usePolicy from "~/hooks/usePolicy";
 import useStores from "~/hooks/useStores";
 import TeamMenu from "~/menus/TeamMenu";
 import * as Scenes from "~/routes/scenes";
+import { Hook, usePluginHooks } from "~/utils/PluginManager";
 import { homePath, searchPath } from "~/utils/routeHelpers";
 import TeamLogo from "../TeamLogo";
 import Tooltip from "../Tooltip";
@@ -51,6 +52,7 @@ function AppSidebar() {
   const user = useCurrentUser();
   const can = usePolicy(team);
   const history = useHistory();
+  const sidebarLinkPlugins = usePluginHooks(Hook.SidebarLink);
   const isMobile = useMobile();
 
   const handleSearchClick = useCallback(() => {
@@ -135,6 +137,20 @@ function AppSidebar() {
               onClickIntent={Scenes.Search.preload}
             />
             {can.createDocument && <DraftsLink />}
+            {sidebarLinkPlugins
+              .filter(
+                (plugin) =>
+                  !plugin.value.enabled || plugin.value.enabled(team, user)
+              )
+              .map((plugin) => (
+                <SidebarLink
+                  key={plugin.id}
+                  to={plugin.value.to}
+                  icon={plugin.value.icon}
+                  label={t(plugin.value.label)}
+                  exact={plugin.value.exact ?? false}
+                />
+              ))}
           </Section>
         </Overflow>
         <Scrollable flex shadow ref={setScrollArea}>

@@ -11,9 +11,11 @@ import Route from "~/components/ProfiledRoute";
 import { SplitView } from "~/components/SplitView";
 import WebsocketProvider from "~/components/WebsocketProvider";
 import useCurrentTeam from "~/hooks/useCurrentTeam";
+import useCurrentUser from "~/hooks/useCurrentUser";
 import usePolicy from "~/hooks/usePolicy";
 import useQueryNotices from "~/hooks/useQueryNotices";
 import useKeyboardShortcutsQuery from "~/hooks/useKeyboardShortcutsQuery";
+import { Hook, usePluginHooks } from "~/utils/PluginManager";
 import lazy from "@shared/utils/lazyWithRetry";
 import * as Scenes from "./scenes";
 import {
@@ -53,8 +55,10 @@ function AuthenticatedRoutes() {
   useQueryNotices();
   useKeyboardShortcutsQuery();
   const team = useCurrentTeam();
+  const user = useCurrentUser();
   const can = usePolicy(team);
   const history = useHistory();
+  const routePlugins = usePluginHooks(Hook.Route);
 
   // Warm the editor chunks alongside the scene chunk so a document can render
   // as soon as its data arrives.
@@ -155,6 +159,19 @@ function AuthenticatedRoutes() {
                 path={`${searchPath()}/:query?`}
                 component={Scenes.Search.Component}
               />
+              {routePlugins
+                .filter(
+                  (plugin) =>
+                    !plugin.value.enabled || plugin.value.enabled(team, user)
+                )
+                .map((plugin) => (
+                  <Route
+                    key={plugin.id}
+                    exact={plugin.value.exact ?? true}
+                    path={plugin.value.path}
+                    component={plugin.value.component.Component}
+                  />
+                ))}
               {env.isDevelopment && (
                 <Route exact path={debugPath()} component={Debug} />
               )}

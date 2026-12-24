@@ -25,6 +25,8 @@ export enum Hook {
   Icon = "icon",
   MentionProvider = "mentionProvider",
   InstanceUrl = "instanceUrl",
+  SidebarLink = "sidebarLink",
+  Route = "route",
 }
 
 /**
@@ -81,6 +83,28 @@ export type PluginValueMap = {
     url: (
       settings: IntegrationSettings<IntegrationType.Embed>
     ) => string | undefined;
+  };
+  [Hook.SidebarLink]: {
+    /** Route path the sidebar link navigates to. */
+    to: string;
+    /** Icon displayed next to the label. */
+    icon: React.ReactElement;
+    /** Translation key or display label for the sidebar link. */
+    label: string;
+    /** Whether the route match should be exact. */
+    exact?: boolean;
+    /** Whether the link is visible in the current context. */
+    enabled?: (team: Team, user: User) => boolean;
+  };
+  [Hook.Route]: {
+    /** Route path pattern. */
+    path: string;
+    /** Whether the route match should be exact. */
+    exact?: boolean;
+    /** Lazy-loaded component rendered for this route. */
+    component: LazyComponent<React.ComponentType<any>>;
+    /** Whether the route is accessible in the current context. */
+    enabled?: (team: Team, user: User) => boolean;
   };
 };
 
@@ -211,4 +235,11 @@ export function usePluginValue<T extends Hook>(type: T, id: string) {
     () => PluginManager.getHook<T>(type, id)?.value,
     [type, id]
   );
+}
+
+/**
+ * Convenience hook to get all registered plugins for a given hook type.
+ */
+export function usePluginHooks<T extends Hook>(type: T) {
+  return useComputed(() => PluginManager.getHooks<T>(type), [type]);
 }
